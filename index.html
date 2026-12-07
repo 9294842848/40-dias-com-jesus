@@ -13,11 +13,13 @@
 body{margin:0;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--ink);font:17px/1.6 Lora,Georgia,serif;overflow-x:clip}
 h1,h2,h3,.btn{font-family:Montserrat,Arial,sans-serif}
 .band{padding:clamp(40px,7vw,90px) max(5vw,18px);max-width:1100px;margin:auto}
-.snd{position:fixed;right:14px;top:14px;z-index:50;display:flex;align-items:center;gap:8px;padding:10px 16px;min-height:44px;border-radius:999px;border:1px solid rgba(255,194,58,.6);background:rgba(20,12,30,.8);color:var(--ink);font:700 14px Montserrat;cursor:pointer;backdrop-filter:blur(4px);animation:beat 1.6s ease-in-out infinite}
-.snd.on{animation:none;opacity:.75}
+.start{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:10px;background:rgba(20,12,30,.55);backdrop-filter:blur(3px);transition:opacity .6s}
+.start.off{opacity:0;pointer-events:none}
+.start button{padding:20px 36px;min-height:44px;border:0;border-radius:999px;background:linear-gradient(90deg,var(--sun),var(--fire));color:#2a1030;font:900 20px Montserrat;cursor:pointer;box-shadow:0 10px 40px rgba(255,122,42,.6);animation:beat 1.4s ease-in-out infinite}
+.start small{font:500 14px Montserrat;color:var(--soft)}
 @keyframes beat{50%{transform:scale(1.07)}}
 </style></head><body>
-<button class="snd" id="snd" aria-pressed="false">🔊 Ativar som</button>
+<div class="start" id="start"><button id="go">▶ Toque para começar</button><small>com música</small></div>
 
 <style>
 .story{height:190vh;position:relative}
@@ -107,11 +109,11 @@ const PGS=[];for(let i=0;i+1<PG.length;i+=2){const d=document.createElement('div
  d.style.zIndex=10-i;$('pages').appendChild(d);PGS.push(d)}
 const stage=$('stage'),book=$('book'),front=$('front');
 
-const mus=new Audio(AU.mus);mus.loop=true;mus.volume=.35;let snd=false;
+const mus=window.__mus=new Audio(AU.mus);mus.loop=true;mus.volume=.4;mus.preload='auto';let snd=false;
 const fx=(k,v=.6)=>{if(!snd)return;const a=new Audio(AU[k]);a.volume=v;a.play().catch(()=>{})};
-const setS=on=>{snd=on;const b=$('snd');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=on?'🔇 Som ligado':'🔊 Ativar som';if(on)mus.play().catch(()=>{});else mus.pause()};
-$('snd').addEventListener('click',e=>{e.stopPropagation();setS(!snd)});
-let first=true;addEventListener('pointerdown',e=>{if(e.target.closest('#snd'))return;if(first){first=false;if(!snd)setS(true)}},{once:false});
+const liga=()=>{if(snd)return;snd=true;mus.play().then(()=>{},()=>{snd=false});$('start').classList.add('off')};
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,liga,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mus.pause();else if(snd)mus.play().catch(()=>{})});
 let lastO=0,lastF=-1,lastM=0;
 function frame(){
   const r=$('story').getBoundingClientRect(), p=cl(-r.top/(r.height-innerHeight),0,1);
